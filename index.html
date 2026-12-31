@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>PIGSY</title>
+<style>
+:root{--bg:#080808;--panel:#151515;--panel2:#1d1d1d;--text:#f7f4f5;--muted:#a7a1a4;--pink:#f28ab4;--green:#45d483;--red:#ff6474;--line:#303030}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 15%,#191016 0,#080808 52%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button,input{font:inherit}button{cursor:pointer;border:0}
+.shell{max-width:980px;margin:auto;padding:18px 20px 44px}.top{display:flex;justify-content:flex-end;align-items:center}.iconbtn{background:#191719;border:1px solid var(--line);color:#fff;border-radius:13px;padding:10px 13px;font-size:18px}
+.screen{display:none}.screen.active{display:block}.hero{text-align:center;padding:48px 0 28px}.eyebrow{color:var(--muted);letter-spacing:3px;font-size:11px}.hero h1{font-size:clamp(35px,7vw,58px);letter-spacing:2px;margin:8px 0 4px}.sub{color:#c3b9be;font-size:14px}.depositBtn{display:block;width:min(420px,100%);margin:28px auto 0;padding:19px;border-radius:15px;background:linear-gradient(120deg,#e77ca8,#bd4e7c);color:#160b10;font-weight:900;letter-spacing:2px;box-shadow:0 10px 35px #b74b762b}
+.homePig{width:min(280px,70vw);margin:24px auto 0;display:block;filter:drop-shadow(0 10px 25px #ef8cb42a)}
+.back{background:none;color:#ddd;padding:8px 0}.bankHead{text-align:center;margin:12px 0 0}.bankHead h2{margin:6px 0;font-size:28px}.balance{font-size:clamp(28px,6vw,42px);font-weight:800}.muted{color:var(--muted)}.goalLine{font-size:13px;color:#b8afb3;margin-top:4px}
+.pigWrap{position:relative;width:min(430px,94vw);margin:4px auto 0}.pig{width:100%;display:block;overflow:visible}.moneyLayer{position:absolute;left:23%;right:23%;bottom:13%;height:36%;display:flex;align-items:end;justify-content:center;gap:5px;overflow:hidden;pointer-events:none}.coin{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#fff0a4,#c88924 55%,#fff0a4);border:3px solid #a76d1c;box-shadow:0 2px 7px #0009;display:grid;place-items:center;color:#805014;font-weight:900;font-size:13px;animation:appear .5s ease-out}.coin:nth-child(2n){width:28px;height:28px}.coin:nth-child(3n){width:39px;height:39px}@keyframes appear{from{transform:translateY(-95px) rotate(160deg);opacity:0}to{transform:translateY(0) rotate(0);opacity:1}}
+.progress{height:9px;background:#2a2528;border-radius:20px;overflow:hidden;max-width:520px;margin:14px auto}.bar{height:100%;background:linear-gradient(90deg,#d45b91,#ffb4d0);width:0%;transition:width .5s}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:650px;margin:20px auto}.stat{background:var(--panel);border:1px solid var(--line);padding:13px;border-radius:14px;text-align:center}.stat small{display:block;color:var(--muted);font-size:10px;letter-spacing:1px}.stat strong{display:block;margin-top:5px;font-size:19px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:650px;margin:16px auto}.action{padding:16px;border-radius:13px;font-weight:900;letter-spacing:1px}.add{background:#123c28;color:var(--green);border:1px solid #216b43}.take{background:#421b22;color:var(--red);border:1px solid #7c303b}
+.history{max-width:850px;margin:24px auto}.history h3{text-align:center}.columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}.col{background:#111;border:1px solid var(--line);border-radius:15px;padding:13px;min-width:0}.col h4{margin:2px 0 12px}.entry{background:#1b1b1b;border-radius:11px;padding:11px;margin:8px 0;border:1px solid #292929}.entrytop{display:flex;justify-content:space-between;gap:8px;font-weight:750}.entry p{font-size:12px;color:#c1b8bc;margin:5px 0}.entry button{background:#292529;color:#eee;border-radius:8px;padding:6px 9px;font-size:11px;margin-top:4px}.empty{color:#777;font-size:12px;padding:12px 0}
+.panel{position:fixed;z-index:5;right:0;top:0;height:100dvh;width:min(390px,92vw);background:#151315;border-left:1px solid #3a3036;padding:24px;transform:translateX(105%);transition:transform .28s ease;box-shadow:-20px 0 70px #0009;overflow:auto}.panel.open{transform:translateX(0)}.shade{position:fixed;inset:0;background:#0009;z-index:4;display:none}.shade.show{display:block}.panel h2{margin-top:4px}.field{margin:16px 0}.field label{display:block;color:#c8bec3;font-size:12px;margin-bottom:7px}.field input{width:100%;padding:12px;border-radius:10px;border:1px solid #393239;background:#090909;color:#fff}.primary{width:100%;padding:13px;border-radius:11px;background:var(--pink);color:#1b0b12;font-weight:850;margin-top:8px}.secondary{width:100%;padding:11px;border-radius:11px;background:#292529;color:#fff;margin-top:8px}.close{float:right;background:#282428;color:#fff;border-radius:9px;padding:7px 11px}
+.modal{position:fixed;z-index:8;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px}.modal.show{display:flex}.dialog{background:#181518;border:1px solid #453640;border-radius:18px;padding:22px;width:min(420px,100%)}.dialog h3{margin:0 0 16px}.choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.choice button{padding:11px;border-radius:10px;background:#292529;color:#ddd}.choice button.selected.add{background:#123c28;color:var(--green)}.choice button.selected.take{background:#421b22;color:var(--red)}.dialog input{width:100%;padding:12px;border:1px solid #403740;background:#090909;color:white;border-radius:10px;margin:6px 0 12px}.dialog label{font-size:12px;color:#c8bec3}
+@media(max-width:560px){.shell{padding:12px 14px 35px}.hero{padding-top:42px}.stats{gap:6px}.stat{padding:10px 4px}.stat strong{font-size:15px}.columns{gap:7px}.col{padding:8px}.entry{padding:8px}.entrytop{font-size:12px}.entry p{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="shell">
+ <div class="top"><button class="iconbtn" id="settingsBtn" aria-label="Settings">⚙</button></div>
+ <section class="screen active" id="home">
+  <div class="hero">
+   <div class="eyebrow">YOUR PERSONAL SAVINGS SPACE</div>
+   <h1 id="homeTitle">BICYCLE GOAL</h1>
+   <div class="sub">Current goal · <span id="homeGoal">₹15,000</span></div>
+   <svg class="homePig" viewBox="0 0 300 250" aria-label="Front-facing glass piggy bank">
+    <defs><linearGradient id="glass" x1="0" x2="1"><stop stop-color="#ffd3e5" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#f28ab4" stop-opacity=".5"/></linearGradient></defs>
+    <ellipse cx="150" cy="225" rx="105" ry="12" fill="#f28ab4" opacity=".12"/>
+    <path d="M65 90 Q48 28 100 55 L125 78 Q150 65 175 78 L200 55 Q252 28 235 100 Q260 125 248 180 Q235 226 150 226 Q65 226 52 180 Q40 125 65 90Z" fill="url(#glass)" stroke="#f6b5d0" stroke-width="5"/>
+    <path d="M70 95 Q57 53 95 67 L115 88 M230 95 Q243 53 205 67 L185 88" fill="none" stroke="#ffd6e7" stroke-width="5"/>
+    <ellipse cx="112" cy="132" rx="13" ry="17" fill="#090609"/><ellipse cx="188" cy="132" rx="13" ry="17" fill="#090609"/>
+    <ellipse cx="150" cy="165" rx="43" ry="32" fill="#ef8db2" stroke="#ffc5da" stroke-width="4"/>
+    <ellipse cx="136" cy="165" rx="5" ry="9" fill="#8d4561"/><ellipse cx="164" cy="165" rx="5" ry="9" fill="#8d4561"/>
+    <path d="M125 207 Q150 218 175 207" fill="none" stroke="#f9b5d0" stroke-width="4"/>
+    <path d="M128 75 h44" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+   </svg>
+   <button class="depositBtn" id="depositBtn">DEPOSIT</button>
+  </div>
+ </section>
+ <section class="screen" id="bank">
+  <button class="back" id="backBtn">← BACK</button>
+  <div class="bankHead"><div class="eyebrow">PIGSY SAVINGS</div><h2 id="bankTitle">BICYCLE GOAL</h2><div class="balance" id="balance">₹0</div><div class="goalLine">of <span id="bankGoal">₹15,000</span> · <span id="remaining">₹15,000 remaining</span></div></div>
+  <div class="pigWrap">
+   <svg class="pig" viewBox="0 0 420 340" aria-label="Front-facing transparent glass piggy bank">
+    <defs><linearGradient id="bodyglass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".38"/><stop offset=".25" stop-color="#ffc8df" stop-opacity=".12"/><stop offset=".7" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#f18bb5" stop-opacity=".45"/></linearGradient><linearGradient id="snout" x1="0" x2="1"><stop stop-color="#ffb6d0"/><stop offset="1" stop-color="#d95f91"/></linearGradient></defs>
+    <ellipse cx="210" cy="319" rx="145" ry="13" fill="#ed82aa" opacity=".13"/>
+    <path d="M80 105 Q49 20 115 45 L153 82 Q210 60 267 82 L305 45 Q371 20 340 105 Q378 143 361 237 Q344 316 210 316 Q76 316 59 237 Q42 143 80 105Z" fill="url(#bodyglass)" stroke="#f5a9c7" stroke-width="7"/>
+    <path d="M84 103 Q65 44 112 61 L143 91 M336 103 Q355 44 308 61 L277 91" fill="none" stroke="#ffd8e8" stroke-width="7" stroke-linecap="round"/>
+    <path d="M105 260 Q85 298 123 306 L150 306 L151 284 M315 260 Q335 298 297 306 L270 306 L269 284" fill="#e989ad" stroke="#ffc5d9" stroke-width="5"/>
+    <path d="M185 73 h50" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+    <ellipse cx="145" cy="157" rx="17" ry="22" fill="#090609"/><ellipse cx="275" cy="157" rx="17" ry="22" fill="#090609"/>
+    <circle cx="150" cy="149" r="5" fill="white"/><circle cx="280" cy="149" r="5" fill="white"/>
+    <ellipse cx="210" cy="207" rx="59" ry="43" fill="url(#snout)" stroke="#ffc3d8" stroke-width="6"/>
+    <ellipse cx="190" cy="207" rx="7" ry="13" fill="#8c3e5c"/><ellipse cx="230" cy="207" rx="7" ry="13" fill="#8c3e5c"/>
+    <path d="M180 267 Q210 282 240 267" stroke="#f8b2cd" stroke-width="5" fill="none" stroke-linecap="round"/>
+   </svg>
+   <div class="moneyLayer" id="moneyLayer"></div>
+  </div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <div class="muted" style="text-align:center;font-size:12px" id="percent">0% completed</div>
+  <div class="stats">
+   <div class="stat"><small>TOTAL SAVED</small><strong id="saved">₹0</strong></div>
+   <div class="stat"><small>TOTAL ADDED</small><strong id="added" style="color:var(--green)">₹0</strong></div>
+   <div class="stat"><small>TOTAL TAKEN OUT</small><strong id="withdrawn" style="color:var(--red)">₹0</strong></div>
+  </div>
+  <div class="actions"><button class="action add" id="addBtn">＋ ADD</button><button class="action take" id="takeBtn">− SUBTRACT</button></div>
+  <div class="history"><h3>TRANSACTION HISTORY</h3><div class="columns"><div class="col"><h4 style="color:var(--green)">＋ DEPOSITS</h4><div id="deposits"></div></div><div class="col"><h4 style="color:var(--red)">− WITHDRAWALS</h4><div id="withdrawals"></div></div></div></div>
+ </section>
+</div>
+<div class="shade" id="shade"></div>
+<aside class="panel" id="panel"><button class="close" id="closePanel">✕</button><h2>Settings</h2><p class="muted">Customise your PIGSY savings space.</p>
+ <div class="field"><label for="titleInput">MAIN SCREEN TITLE</label><input id="titleInput" maxlength="32" value="BICYCLE GOAL"></div>
+ <div class="field"><label for="goalInput">SAVINGS GOAL (₹)</label><input id="goalInput" type="number" min="1" step="1" value="15000"></div>
+ <button class="primary" id="saveSettings">SAVE SETTINGS</button>
+ <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+ <h3>Backup & transfer</h3><p class="muted" style="font-size:12px">Export your data to move it to another device, or import a backup. Automatic cloud sync needs a separate online database setup.</p>
+ <button class="secondary" id="exportBtn">EXPORT BACKUP</button><label class="secondary" style="display:block;text-align:center;cursor:pointer"><input id="importFile" type="file" accept="application/json" hidden>IMPORT BACKUP</label>
+ <button class="secondary" id="resetBtn" style="color:#ff8a96">RESET ALL DATA</button>
+</aside>
+<div class="modal" id="confirmModal"><div class="dialog"><h3>Delete transaction?</h3><p class="muted">This will remove the transaction and recalculate your savings.</p><button class="primary" id="confirmDelete" style="background:var(--red)">DELETE TRANSACTION</button><button class="secondary" id="cancelDelete">KEEP TRANSACTION</button></div></div>
+<div class="modal" id="modal"><div class="dialog"><h3 id="modalTitle">Add money</h3><div class="choice"><button id="chooseAdd" class="selected add">＋ ADD</button><button id="chooseTake" class="take">− SUBTRACT</button></div><label for="amount">AMOUNT (₹)</label><input id="amount" type="number" min="1" step="1" placeholder="e.g. 50"><label for="reason">REASON</label><input id="reason" maxlength="100" placeholder="How did you get/use this money?"><button class="primary" id="saveEntry">SAVE TRANSACTION</button><button class="secondary" id="cancelModal">CANCEL</button></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='pigsy-data-v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'null')||{title:'BICYCLE GOAL',goal:15000,transactions:[]};
+let mode='add',editingId=null,pendingDeleteId=null;
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function totals(){let added=data.transactions.filter(t=>t.type==='add').reduce((s,t)=>s+t.amount,0);let withdrawn=data.transactions.filter(t=>t.type==='take').reduce((s,t)=>s+t.amount,0);return {added,withdrawn,balance:Math.max(0,added-withdrawn)}}
+function render(){
+ $('homeTitle').textContent=data.title;$('bankTitle').textContent=data.title;$('homeGoal').textContent=money(data.goal);$('bankGoal').textContent=money(data.goal);
+ let t=totals(),remaining=Math.max(0,data.goal-t.balance),pct=Math.max(0,Math.min(100,t.balance/data.goal*100));
+ $('balance').textContent=money(t.balance);$('remaining').textContent=money(remaining)+' remaining';$('saved').textContent=money(t.balance);$('added').textContent=money(t.added);$('withdrawn').textContent=money(t.withdrawn);$('bar').style.width=pct+'%';$('percent').textContent=pct.toFixed(1)+'% completed';
+ $('moneyLayer').innerHTML='';let count=Math.min(24,Math.max(0,Math.ceil(t.balance/Math.max(1,data.goal)*24)));for(let i=0;i<count;i++){let c=document.createElement('span');c.className='coin';c.textContent='₹';$('moneyLayer').append(c)}
+ const make=(type)=>{let list=data.transactions.filter(x=>x.type===type).slice().reverse();return list.length?list.map(x=>`<div class="entry"><div class="entrytop"><span>${x.type==='add'?'+':'−'}${money(x.amount)}</span><span style="color:${x.type==='add'?'var(--green)':'var(--red)'}">${x.type==='add'?'ADD':'TAKE'}</span></div><p>${escapeHtml(x.reason)}</p><p style="color:#777">${new Date(x.date).toLocaleDateString()}</p><button data-edit="${x.id}">EDIT</button> <button data-delete="${x.id}">DELETE</button></div>`).join(''):'<div class="empty">No transactions yet.</div>'};
+ $('deposits').innerHTML=make('add');$('withdrawals').innerHTML=make('take');
+ document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(b.dataset.edit));document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>del(b.dataset.delete));
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showBank(){$('home').classList.remove('active');$('bank').classList.add('active');render()}
+function showHome(){$('bank').classList.remove('active');$('home').classList.add('active')}
+function openModal(type='add',tx=null){mode=type;editingId=tx?.id||null;$('modalTitle').textContent=tx?'Edit transaction':(type==='add'?'Add money':'Subtract money');$('amount').value=tx?.amount||'';$('reason').value=tx?.reason||'';setMode(tx?.type||type);$('modal').classList.add('show')}
+function setMode(m){mode=m;$('chooseAdd').classList.toggle('selected',m==='add');$('chooseTake').classList.toggle('selected',m==='take')}
+function edit(id){let tx=data.transactions.find(x=>x.id===id);if(tx)openModal(tx.type,tx)}
+function del(id){pendingDeleteId=id;$('confirmModal').classList.add('show')}
+$('confirmDelete').onclick=()=>{if(pendingDeleteId!==null){data.transactions=data.transactions.filter(x=>String(x.id)!==String(pendingDeleteId));pendingDeleteId=null;save()}$('confirmModal').classList.remove('show')};
+$('cancelDelete').onclick=()=>{pendingDeleteId=null;$('confirmModal').classList.remove('show')};
+$('depositBtn').onclick=showBank;$('backBtn').onclick=showHome;$('addBtn').onclick=()=>openModal('add');$('takeBtn').onclick=()=>openModal('take');$('chooseAdd').onclick=()=>setMode('add');$('chooseTake').onclick=()=>setMode('take');
+$('cancelModal').onclick=()=>$('modal').classList.remove('show');
+$('saveEntry').onclick=()=>{let amount=Number($('amount').value),reason=$('reason').value.trim();if(!Number.isInteger(amount)||amount<=0||!reason){alert('Enter a whole-rupee amount and a reason.');return}let oldTx=editingId?data.transactions.find(x=>x.id===editingId):null;let balanceBefore=totals().balance;let balanceWithoutOld=balanceBefore-(oldTx?(oldTx.type==='add'?oldTx.amount:-oldTx.amount):0);let projectedBalance=balanceWithoutOld+(mode==='add'?amount:-amount);if(projectedBalance<0){alert('This withdrawal is more than your available savings. Your previous balance and transaction have been kept unchanged.');return}let tx={id:editingId||String(Date.now()),type:mode,amount,reason,date:oldTx?.date||new Date().toISOString()};if(editingId)data.transactions=data.transactions.map(x=>x.id===editingId?tx:x);else data.transactions.push(tx);$('modal').classList.remove('show');save()};
+$('settingsBtn').onclick=()=>{$('titleInput').value=data.title;$('goalInput').value=data.goal;$('shade').classList.add('show');$('panel').classList.add('open')};function closePanel(){$('shade').classList.remove('show');$('panel').classList.remove('open')}$('closePanel').onclick=closePanel;$('shade').onclick=closePanel;
+$('saveSettings').onclick=()=>{let title=$('titleInput').value.trim(),goal=Number($('goalInput').value);if(!title||!Number.isInteger(goal)||goal<=0){alert('Please enter a title and a whole-rupee goal above zero.');return}data.title=title;data.goal=goal;save();closePanel()};
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='PIGSY-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||!Array.isArray(x.transactions)||!Number.isFinite(x.goal)||typeof x.title!=='string')throw Error();data=x;save();alert('Backup imported!')}catch{alert('That backup file is not valid.')}e.target.value=''};
+$('resetBtn').onclick=()=>{if(confirm('This permanently clears PIGSY data on this device. Continue?')){data={title:'BICYCLE GOAL',goal:15000,transactions:[]};save();closePanel()}};
+render();
+</script>
+</body></html>
