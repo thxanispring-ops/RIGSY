@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080808">
 <title>PIGSY</title>
+<meta name="application-name" content="PIGSY">
 <style>
 :root{--bg:#080808;--panel:#151515;--panel2:#1d1d1d;--text:#f7f4f5;--muted:#a7a1a4;--pink:#f28ab4;--green:#45d483;--red:#ff6474;--line:#303030}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 15%,#191016 0,#080808 52%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
@@ -80,20 +81,29 @@ button,input{font:inherit}button{cursor:pointer;border:0}
  <div class="field"><label for="goalInput">SAVINGS GOAL (₹)</label><input id="goalInput" type="number" min="1" step="1" value="15000"></div>
  <button class="primary" id="saveSettings">SAVE SETTINGS</button>
  <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
- <h3>Backup & transfer</h3><p class="muted" style="font-size:12px">Export your data to move it to another device, or import a backup. Automatic cloud sync needs a separate online database setup.</p>
+ <h3>Backup & transfer</h3><p class="muted" style="font-size:12px">Export or import a backup. Sign in below to sync your savings and settings across devices.</p>
  <button class="secondary" id="exportBtn">EXPORT BACKUP</button><label class="secondary" style="display:block;text-align:center;cursor:pointer"><input id="importFile" type="file" accept="application/json" hidden>IMPORT BACKUP</label>
+ <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+ <h3>Cloud sync</h3><p class="muted" id="cloudStatus" style="font-size:12px">Not connected. Sign in to sync PIGSY between devices.</p>
+ <div class="field"><label for="cloudEmail">EMAIL</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+ <div class="field"><label for="cloudPassword">PASSWORD</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Your password"></div>
+ <button class="primary" id="signInBtn">SIGN IN</button><button class="secondary" id="signUpBtn">CREATE ACCOUNT</button><button class="secondary" id="signOutBtn" style="display:none">SIGN OUT</button>
  <button class="secondary" id="resetBtn" style="color:#ff8a96">RESET ALL DATA</button>
 </aside>
-<div class="modal" id="confirmModal"><div class="dialog"><h3>Delete transaction?</h3><p class="muted">This will remove the transaction and recalculate your savings.</p><button class="primary" id="confirmDelete" style="background:var(--red)">DELETE TRANSACTION</button><button class="secondary" id="cancelDelete">KEEP TRANSACTION</button></div></div>
 <div class="modal" id="modal"><div class="dialog"><h3 id="modalTitle">Add money</h3><div class="choice"><button id="chooseAdd" class="selected add">＋ ADD</button><button id="chooseTake" class="take">− SUBTRACT</button></div><label for="amount">AMOUNT (₹)</label><input id="amount" type="number" min="1" step="1" placeholder="e.g. 50"><label for="reason">REASON</label><input id="reason" maxlength="100" placeholder="How did you get/use this money?"><button class="primary" id="saveEntry">SAVE TRANSACTION</button><button class="secondary" id="cancelModal">CANCEL</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL='https://njcocqocmxisubzmmdmw.supabase.co';
+const SUPABASE_KEY='sb_publishable_Eq0yZMxc3cYDmTrsdnHpLg_MGUqdyaD';
+const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let cloudSession=null;
 const $=id=>document.getElementById(id);
 const KEY='pigsy-data-v1';
 let data=JSON.parse(localStorage.getItem(KEY)||'null')||{title:'BICYCLE GOAL',goal:15000,transactions:[]};
-let mode='add',editingId=null,pendingDeleteId=null;
+let mode='add',editingId=null;
 const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
-function totals(){let added=data.transactions.filter(t=>t.type==='add').reduce((s,t)=>s+t.amount,0);let withdrawn=data.transactions.filter(t=>t.type==='take').reduce((s,t)=>s+t.amount,0);return {added,withdrawn,balance:Math.max(0,added-withdrawn)}}
+function totals(){let added=data.transactions.filter(t=>t.type==='add').reduce((s,t)=>s+t.amount,0);let withdrawn=data.transactions.filter(t=>t.type==='take').reduce((s,t)=>s+t.amount,0);return {added,withdrawn,balance:added-withdrawn}}
 function render(){
  $('homeTitle').textContent=data.title;$('bankTitle').textContent=data.title;$('homeGoal').textContent=money(data.goal);$('bankGoal').textContent=money(data.goal);
  let t=totals(),remaining=Math.max(0,data.goal-t.balance),pct=Math.max(0,Math.min(100,t.balance/data.goal*100));
@@ -109,17 +119,29 @@ function showHome(){$('bank').classList.remove('active');$('home').classList.add
 function openModal(type='add',tx=null){mode=type;editingId=tx?.id||null;$('modalTitle').textContent=tx?'Edit transaction':(type==='add'?'Add money':'Subtract money');$('amount').value=tx?.amount||'';$('reason').value=tx?.reason||'';setMode(tx?.type||type);$('modal').classList.add('show')}
 function setMode(m){mode=m;$('chooseAdd').classList.toggle('selected',m==='add');$('chooseTake').classList.toggle('selected',m==='take')}
 function edit(id){let tx=data.transactions.find(x=>x.id===id);if(tx)openModal(tx.type,tx)}
-function del(id){pendingDeleteId=id;$('confirmModal').classList.add('show')}
-$('confirmDelete').onclick=()=>{if(pendingDeleteId!==null){data.transactions=data.transactions.filter(x=>String(x.id)!==String(pendingDeleteId));pendingDeleteId=null;save()}$('confirmModal').classList.remove('show')};
-$('cancelDelete').onclick=()=>{pendingDeleteId=null;$('confirmModal').classList.remove('show')};
+async function del(id){if(!confirm('Delete this transaction?'))return;try{if(cloudSession&&String(id).match(/^\d+$/)){const {error}=await supabase.from('savings_transactions').delete().eq('id',id);if(error)throw error}data.transactions=data.transactions.filter(x=>String(x.id)!==String(id));save()}catch(e){alert('Could not delete from cloud: '+e.message)}}
 $('depositBtn').onclick=showBank;$('backBtn').onclick=showHome;$('addBtn').onclick=()=>openModal('add');$('takeBtn').onclick=()=>openModal('take');$('chooseAdd').onclick=()=>setMode('add');$('chooseTake').onclick=()=>setMode('take');
 $('cancelModal').onclick=()=>$('modal').classList.remove('show');
-$('saveEntry').onclick=()=>{let amount=Number($('amount').value),reason=$('reason').value.trim();if(!Number.isInteger(amount)||amount<=0||!reason){alert('Enter a whole-rupee amount and a reason.');return}let oldTx=editingId?data.transactions.find(x=>x.id===editingId):null;let balanceBefore=totals().balance;let balanceWithoutOld=balanceBefore-(oldTx?(oldTx.type==='add'?oldTx.amount:-oldTx.amount):0);let projectedBalance=balanceWithoutOld+(mode==='add'?amount:-amount);if(projectedBalance<0){alert('This withdrawal is more than your available savings. Your previous balance and transaction have been kept unchanged.');return}let tx={id:editingId||String(Date.now()),type:mode,amount,reason,date:oldTx?.date||new Date().toISOString()};if(editingId)data.transactions=data.transactions.map(x=>x.id===editingId?tx:x);else data.transactions.push(tx);$('modal').classList.remove('show');save()};
+$('saveEntry').onclick=async()=>{let amount=Number($('amount').value),reason=$('reason').value.trim();if(!Number.isInteger(amount)||amount<=0||!reason){alert('Enter a whole-rupee amount and a reason.');return}let current=editingId?data.transactions.filter(x=>String(x.id)!==String(editingId)):data.transactions;let balance=current.reduce((s,x)=>s+(x.type==='add'?x.amount:-x.amount),0);if(mode==='take'&&amount>balance){alert('You cannot withdraw more than your current savings.');return}let previous=data.transactions.find(x=>String(x.id)===String(editingId));let tx={id:editingId||String(Date.now()),type:mode,amount,reason,date:previous?.date||new Date().toISOString()};try{if(cloudSession){let payload={amount,type:mode==='add'?'deposit':'withdrawal',reason};if(editingId&&String(editingId).match(/^\d+$/)){const {error}=await supabase.from('savings_transactions').update(payload).eq('id',editingId);if(error)throw error}else{const {data:created,error}=await supabase.from('savings_transactions').insert(payload).select('id,created_at').single();if(error)throw error;tx.id=String(created.id);tx.date=created.created_at}}if(editingId)data.transactions=data.transactions.map(x=>String(x.id)===String(editingId)?tx:x);else data.transactions.push(tx);$('modal').classList.remove('show');save()}catch(e){alert('Cloud save failed. Your entry was not changed: '+e.message)}};
 $('settingsBtn').onclick=()=>{$('titleInput').value=data.title;$('goalInput').value=data.goal;$('shade').classList.add('show');$('panel').classList.add('open')};function closePanel(){$('shade').classList.remove('show');$('panel').classList.remove('open')}$('closePanel').onclick=closePanel;$('shade').onclick=closePanel;
-$('saveSettings').onclick=()=>{let title=$('titleInput').value.trim(),goal=Number($('goalInput').value);if(!title||!Number.isInteger(goal)||goal<=0){alert('Please enter a title and a whole-rupee goal above zero.');return}data.title=title;data.goal=goal;save();closePanel()};
+$('saveSettings').onclick=async()=>{let title=$('titleInput').value.trim(),goal=Number($('goalInput').value);if(!title||!Number.isInteger(goal)||goal<=0){alert('Please enter a title and a whole-rupee goal above zero.');return}try{if(cloudSession){const {error}=await supabase.from('savings_settings').upsert({user_id:cloudSession.user.id,title,goal});if(error)throw error}data.title=title;data.goal=goal;save();closePanel()}catch(e){alert('Could not save cloud settings: '+e.message)}};
 $('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='PIGSY-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||!Array.isArray(x.transactions)||!Number.isFinite(x.goal)||typeof x.title!=='string')throw Error();data=x;save();alert('Backup imported!')}catch{alert('That backup file is not valid.')}e.target.value=''};
 $('resetBtn').onclick=()=>{if(confirm('This permanently clears PIGSY data on this device. Continue?')){data={title:'BICYCLE GOAL',goal:15000,transactions:[]};save();closePanel()}};
+
+async function loadCloud(){
+ const {data:rows,error}=await supabase.from('savings_transactions').select('id,amount,type,reason,created_at').order('created_at',{ascending:true});if(error)throw error;
+ const {data:settings,error:se}=await supabase.from('savings_settings').select('title,goal').maybeSingle();if(se)throw se;
+ if(rows.length===0&&data.transactions.length){if(confirm('Your cloud account is empty. Upload the savings currently on this device to the cloud?')){const payload=data.transactions.map(x=>({amount:Number(x.amount),type:x.type==='add'?'deposit':'withdrawal',reason:x.reason}));const {data:createdRows,error:ie}=await supabase.from('savings_transactions').insert(payload).select('id,amount,type,reason,created_at');if(ie)throw ie;data.transactions=createdRows.map(x=>({id:String(x.id),amount:Number(x.amount),type:x.type==='deposit'?'add':'take',reason:x.reason,date:x.created_at}))}else{data.transactions=[]}}
+ else if(rows.length){data.transactions=rows.map(x=>({id:String(x.id),amount:Number(x.amount),type:x.type==='deposit'?'add':'take',reason:x.reason,date:x.created_at}))}
+ if(settings){data.title=settings.title;data.goal=Number(settings.goal)}else{const {error:ue}=await supabase.from('savings_settings').upsert({user_id:cloudSession.user.id,title:data.title,goal:data.goal});if(ue)throw ue}
+ save();$('cloudStatus').textContent='Connected as '+cloudSession.user.email+'. Your transactions and settings are synced.';$('signInBtn').style.display='none';$('signUpBtn').style.display='none';$('signOutBtn').style.display='block';
+}
+async function connectCloud(kind){const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;if(!email||!password){alert('Enter your email and password first.');return}try{let result=kind==='signup'?await supabase.auth.signUp({email,password}):await supabase.auth.signInWithPassword({email,password});if(result.error)throw result.error;if(!result.data.session){alert('Account created. Check your email for a confirmation link, then return here and sign in.');return}cloudSession=result.data.session;await loadCloud();}catch(e){alert('Cloud account error: '+e.message)}}
+$('signInBtn').onclick=()=>connectCloud('signin');$('signUpBtn').onclick=()=>connectCloud('signup');
+$('signOutBtn').onclick=async()=>{await supabase.auth.signOut();cloudSession=null;$('cloudStatus').textContent='Signed out. This device keeps its current local copy.';$('signInBtn').style.display='block';$('signUpBtn').style.display='block';$('signOutBtn').style.display='none'};
+supabase.auth.getSession().then(async({data,error})=>{if(error)return;if(data.session){cloudSession=data.session;try{await loadCloud()}catch(e){$('cloudStatus').textContent='Sync error: '+e.message}}});
+
 render();
 </script>
 </body></html>
